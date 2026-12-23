@@ -1,4 +1,5 @@
 import { CalendarDays, TicketCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 
 export default function Dashboard() {
@@ -19,7 +20,9 @@ export default function Dashboard() {
           <span className="form-kicker">DISCOVER</span>
           <h2>Find something worth looking forward to.</h2>
           <p>Explore experiences and save a place for yourself.</p>
-          <span className="dashboard-link">Event discovery is coming next</span>
+          <Link className="dashboard-link" to="/events">
+            Browse events <span aria-hidden="true">→</span>
+          </Link>
         </article>
         <article className="dashboard-card">
           <span className="dashboard-card-icon">

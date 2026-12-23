@@ -5,6 +5,8 @@ import Home from '../pages/Home';
 import Login from '../pages/auth/Login';
 import Signup from '../pages/auth/Signup';
 import Dashboard from '../pages/dashboard/Dashboard';
+import Events from '../pages/events/Events';
+import EventDetails from '../pages/events/EventDetails';
 
 function ProtectedRoute() {
   const { status, user } = useAuth();
@@ -52,6 +54,8 @@ export default function AppRoutes() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route index element={<Home />} />
+        <Route path="events" element={<Events />} />
+        <Route path="events/:eventId" element={<EventDetails />} />
         <Route
           path="login"
           element={

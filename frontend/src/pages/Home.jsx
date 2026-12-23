@@ -47,6 +47,9 @@ export default function Home() {
                 <Link className="button" to="/signup">
                   Get started <ArrowRight size={17} />
                 </Link>
+                <Link className="text-link" to="/events">
+                  Explore events
+                </Link>
                 <Link className="text-link" to="/login">
                   I already have an account
                 </Link>

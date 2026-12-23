@@ -143,6 +143,12 @@ describe('authentication', () => {
     expect(next.mock.calls[0][0].statusCode).toBe(403);
   });
 
+  test('requires an admin session for event management', async () => {
+    const response = await request(app).get('/api/events/admin');
+
+    expect(response.status).toBe(401);
+  });
+
   test('converts duplicate email writes to a conflict response', async () => {
     User.mockImplementationOnce(function duplicateUser(attributes) {
       Object.assign(this, attributes);

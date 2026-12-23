@@ -24,6 +24,13 @@ describe('application foundation', () => {
     expect(response.body.message).toBe('Service is temporarily unavailable');
   });
 
+  test('does not query the events catalog while MongoDB is unavailable', async () => {
+    const response = await request(app).get('/api/events');
+
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe('Service is temporarily unavailable');
+  });
+
   test('returns a consistent not found response', async () => {
     const response = await request(app).get('/api/missing');
 

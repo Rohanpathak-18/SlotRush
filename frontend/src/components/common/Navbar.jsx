@@ -36,6 +36,9 @@ export default function Navbar() {
         <div className="nav-actions">
           {user ? (
             <>
+              <Link className="nav-link transition-colors hover:text-slotrush" to="/events">
+                Events
+              </Link>
               <Link className="nav-link transition-colors hover:text-slotrush" to="/dashboard">
                 My dashboard
               </Link>
@@ -50,6 +53,9 @@ export default function Navbar() {
             </>
           ) : status !== 'loading' ? (
             <>
+              <Link className="nav-link transition-colors hover:text-slotrush" to="/events">
+                Events
+              </Link>
               <Link className="nav-link transition-colors hover:text-slotrush" to="/login">
                 Sign in
               </Link>
