@@ -19,6 +19,7 @@ function attachSocketServer(httpServer) {
     .map((origin) => origin.trim())
     .filter(Boolean);
   const io = new Server(httpServer, {
+    path: '/api/socket.io',
     cors: { credentials: true, origin: allowedOrigins },
     transports: ['websocket', 'polling'],
   });

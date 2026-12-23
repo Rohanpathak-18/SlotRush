@@ -28,7 +28,7 @@ export default function Notifications() {
 
   useEffect(() => {
     void load();
-    const socket = io(socketUrl, { withCredentials: true });
+    const socket = io(socketUrl, { withCredentials: true, path: '/api/socket.io' });
     socket.on('notification:new', (notification) => {
       setItems((current) => [
         notification,

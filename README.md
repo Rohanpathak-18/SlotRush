@@ -185,12 +185,24 @@ docker compose up --build --scale api=3
 
 Nginx keeps Socket.IO polling sessions on the same API instance. Redis backs shared rate limits and Socket.IO broadcasts across API instances; RabbitMQ carries durable notification delivery with a dead-letter queue. A single MongoDB container is suitable for local development, not a highly available production database. Use managed MongoDB, Redis, RabbitMQ, and production secrets for production.
 
-### Deploying the frontend to Vercel
+### Deploying SlotRush to Vercel
 
-The Vite frontend is Vercel-ready in `frontend/`. Import the GitHub repository as a new Vercel project, set the project Root Directory to `frontend`, and set `VITE_API_URL` to the public API base URL including `/api` (for example, `https://api.example.com/api`). Vercel builds the `dist` output, and `frontend/vercel.json` keeps React Router deep links working.
+SlotRush has two Vercel projects in this repository. Import the GitHub repository twice and set the Root Directory to `frontend` for the website project and `backend` for the API project. The frontend project builds the Vite `dist` output; `frontend/vercel.json` supports React Router deep links. The backend project uses `backend/api/[...path].js` for the API and Socket.IO WebSocket endpoint.
 
-The API still needs a public backend host with MongoDB replica-set support, Redis, and RabbitMQ. Set its `CLIENT_ORIGIN` to the exact Vercel site origin. If the frontend and API use different registrable domains, set `AUTH_COOKIE_SAME_SITE=none` and serve both over HTTPS; a custom frontend/API subdomain pair under the same domain can keep `lax`. Do not put backend secrets in Vercel’s `VITE_` environment variables.
+Before deploying, create a MongoDB Atlas database configured as a replica set and allow network access from the deployed API. In the backend Vercel project's Production environment, configure:
 
+- `MONGODB_URI` with the Atlas connection string, including a database name.
+- `JWT_SECRET` with a long random secret.
+- `CLIENT_ORIGIN` with the exact production frontend origin, such as `https://slotrush.vercel.app`.
+- `CRON_SECRET` with a long random secret for the reservation cleanup schedule.
+- `AUTH_COOKIE_SAME_SITE=none` when using the separate default Vercel domains; use HTTPS. If you put the frontend and API under the same custom registrable domain, `lax` is suitable.
+- Optional integration values such as `REDIS_URL` and the Razorpay keys when those services are configured.
+
+Do not configure `RABBITMQ_URL` for this serverless backend: Vercel functions do not keep a RabbitMQ consumer running between requests. Notifications use direct delivery when no queue consumer is running. Redis is optional for one deployment instance; configure it for shared rate limits and Socket.IO broadcasts across function instances.
+
+In the frontend Vercel project's Production environment, set `VITE_API_URL` to the backend deployment origin plus `/api`, for example `https://slotrush-api.vercel.app/api`. Redeploy the frontend after setting it. The Vercel cleanup schedule runs every 15 minutes; a reservation can remain counted against inventory until that cleanup runs, although payment confirmation already rejects an expired reservation. Vercel WebSocket sessions reconnect when their function instance reaches its duration limit.
+
+The backend function and deployment configuration are in this repository, but Vercel still needs to be connected to the GitHub repository and MongoDB needs a hosted connection string. The local `backend/.env` URI points at the developer machine and cannot be used by Vercel. Never commit `.env` files or put backend secrets in `VITE_` variables.
 Prometheus is available at `http://localhost:9090`; Grafana is at `http://localhost:3000` with the `SlotRush` dashboard provisioned automatically. Replace the metrics token and Grafana password in `.env` before using the monitoring ports outside local development. The API’s `/metrics` endpoint requires the configured bearer token in production.
 
 Run the booking load scenario against a disposable published event and a test account:

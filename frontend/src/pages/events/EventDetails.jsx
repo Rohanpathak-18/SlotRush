@@ -45,7 +45,7 @@ export default function EventDetails() {
       /\/api\/?$/,
       ''
     );
-    const socket = io(socketUrl, { withCredentials: true });
+    const socket = io(socketUrl, { withCredentials: true, path: '/api/socket.io' });
     socket.emit('event:watch', eventId);
     socket.on('event:availability', (update) => {
       if (update.eventId === eventId)
