@@ -401,6 +401,7 @@ module.exports = {
   createEvent,
   getAdminEvent,
   getPublicEvent,
+  invalidateEventCache: invalidateCache,
   listAdminEvents,
   listPublicEvents,
   normalizeEvent,

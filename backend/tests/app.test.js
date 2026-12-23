@@ -31,6 +31,15 @@ describe('application foundation', () => {
     expect(response.body.message).toBe('Service is temporarily unavailable');
   });
 
+  test('does not start reservations while MongoDB is unavailable', async () => {
+    const response = await request(app)
+      .post('/api/bookings')
+      .send({ eventId: 'event-id', quantity: 1 });
+
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe('Service is temporarily unavailable');
+  });
+
   test('returns a consistent not found response', async () => {
     const response = await request(app).get('/api/missing');
 

@@ -4,6 +4,7 @@ const app = require('./app');
 const { connectDatabase, disconnectDatabase } = require('./config/db');
 const { connectRedis, disconnectRedis, getRedisClient } = require('./config/redis');
 const mongoose = require('mongoose');
+const { startReservationCleanup } = require('./jobs');
 
 app.locals.dependencies = {
   database: 'connecting',
@@ -25,11 +26,21 @@ redisClient?.on('end', () => {
   app.locals.dependencies.redis = 'disconnected';
 });
 
+let stopReservationCleanup;
+function ensureReservationCleanup() {
+  if (!stopReservationCleanup) {
+    stopReservationCleanup = startReservationCleanup();
+  }
+}
+
+mongoose.connection.on('connected', ensureReservationCleanup);
+
 async function initializeDependencies() {
   const results = await Promise.allSettled([connectDatabase(), connectRedis()]);
 
   if (results[0].status === 'fulfilled') {
     app.locals.dependencies.database = 'connected';
+    ensureReservationCleanup();
     console.log('MongoDB connected');
   } else {
     app.locals.dependencies.database = 'disconnected';
@@ -61,6 +72,7 @@ function startServer() {
     }
 
     shuttingDown = true;
+    stopReservationCleanup?.();
     console.log(`Received ${signal}; closing SlotRush API`);
     server.close(async (error) => {
       if (error) {

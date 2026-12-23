@@ -6,6 +6,7 @@ const { apiLimiter } = require('./middleware/rateLimit.middleware');
 const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
 const authRoutes = require('./modules/auth/routes/auth.routes');
 const eventRoutes = require('./modules/events/routes/event.routes');
+const bookingRoutes = require('./modules/bookings/routes/booking.routes');
 
 const app = express();
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
@@ -36,6 +37,7 @@ app.use(cookieParser());
 app.use('/api', apiLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/bookings', bookingRoutes);
 
 app.get('/api/health/live', (_request, response) => {
   response.status(200).json({ status: 'ok', service: 'slotrush-api' });

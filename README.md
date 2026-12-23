@@ -135,13 +135,15 @@ _Run commands and configure environment variables as the corresponding applicati
 
 ### Current setup status
 
-Phases 1 through 4 are complete. The backend includes liveness and readiness checks, security middleware, cookie-based authentication, and event search, filtering, pagination, details, and admin management. The frontend includes registration, sign-in, protected dashboard access, and responsive event discovery pages. Booking, payments, and the remaining product modules are still being built.
+Phases 1 through 5 are complete. The backend includes liveness and readiness checks, cookie-based authentication, event search and admin management, and transactional booking reservations with idempotency, cancellation, and expiry recovery. The frontend includes registration, sign-in, event discovery, reservation controls, booking history, and booking details. Payment checkout and the remaining product modules are still being built.
 
 `GET /api/health/live` checks that the HTTP process responds. `GET /api/health` checks MongoDB readiness and returns HTTP 503 until MongoDB is connected. Redis is reported as connected, disconnected, or disabled; it is optional during local development.
 
 Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Registration only creates regular user accounts. The admin role must be assigned through trusted administration tooling.
 
 Public event endpoints are `GET /api/events` and `GET /api/events/:eventId`. Admin event management uses `GET /api/events/admin`, `GET /api/events/admin/:eventId`, `POST /api/events`, `PATCH /api/events/:eventId`, and `DELETE /api/events/:eventId`. Delete is a cancellation so event history and future booking references remain intact. `priceAmount` is stored in the smallest unit defined by the three-letter `currency` code.
+
+Booking endpoints are `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/:bookingId`, and `POST /api/bookings/:bookingId/cancel`. Reservation creation requires an `Idempotency-Key` header and holds inventory for 10 minutes. MongoDB transactions require MongoDB Atlas or a replica set; a local MongoDB replica set named `rs0` matches the example URI. Payment checkout is the next phase, so reservations remain pending payment until they expire or are cancelled.
 
 For the current setup, install the root formatting tool and application dependencies:
 
@@ -167,8 +169,8 @@ The backend uses `backend/.env` and defaults to port 5000. The frontend uses `fr
 - [x] Frontend configuration
 - [x] Authentication system
 - [x] Event management
-- [ ] Booking and reservation system
-- [ ] Concurrent booking protection
+- [x] Booking and reservation system
+- [x] Concurrent booking protection
 - [ ] Redis integration
 - [ ] Payment gateway integration
 - [ ] Real-time notifications

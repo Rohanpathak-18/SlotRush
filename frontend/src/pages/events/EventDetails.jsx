@@ -1,14 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, MapPin, TicketCheck } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import useAuth from '../../hooks/useAuth';
+import bookingService from '../../services/booking.service';
 import eventService from '../../services/event.service';
 import { formatDate, formatPrice } from '../../utils/formatDate';
 
 export default function EventDetails() {
   const { eventId } = useParams();
+  const { status: authStatus, user } = useAuth();
+  const navigate = useNavigate();
   const [event, setEvent] = useState(null);
   const [status, setStatus] = useState('loading');
+  const [quantity, setQuantity] = useState(1);
+  const [isReserving, setIsReserving] = useState(false);
   const [error, setError] = useState('');
+  const idempotencyKey = useRef('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,6 +36,29 @@ export default function EventDetails() {
 
     return () => controller.abort();
   }, [eventId]);
+
+  useEffect(() => {
+    idempotencyKey.current = '';
+  }, [eventId, quantity]);
+
+  async function handleReserve() {
+    setIsReserving(true);
+    try {
+      idempotencyKey.current ||= window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+      const booking = await bookingService.reserve({
+        eventId,
+        quantity,
+        idempotencyKey: idempotencyKey.current,
+      });
+      navigate(`/bookings/${booking._id}`);
+    } catch (requestError) {
+      toast.error(
+        requestError.response?.data?.message || 'Unable to reserve these spots. Try again.'
+      );
+    } finally {
+      setIsReserving(false);
+    }
+  }
 
   if (status === 'loading') {
     return (
@@ -102,10 +133,55 @@ export default function EventDetails() {
               ? 'Currently sold out'
               : `${event.availableSlots.toLocaleString()} spots available`}
           </p>
-          <button className="button event-booking-button" type="button" disabled>
-            {isSoldOut ? 'Sold out' : 'Booking opens soon'}
-          </button>
-          <p className="booking-note">You won’t be charged until bookings open.</p>
+          {user && !isSoldOut ? (
+            <>
+              <label className="quantity-field" htmlFor="reservation-quantity">
+                Number of spots
+              </label>
+              <select
+                id="reservation-quantity"
+                value={quantity}
+                disabled={isReserving}
+                onChange={(changeEvent) => setQuantity(Number(changeEvent.target.value))}
+              >
+                {Array.from(
+                  { length: Math.min(8, event.availableSlots) },
+                  (_, index) => index + 1
+                ).map((value) => (
+                  <option key={value} value={value}>
+                    {value} {value === 1 ? 'spot' : 'spots'}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="button event-booking-button"
+                type="button"
+                disabled={isReserving}
+                onClick={handleReserve}
+              >
+                {isReserving ? 'Holding your spots…' : 'Reserve for 10 minutes'}
+              </button>
+              <p className="booking-note">
+                Your reservation holds these spots for up to 10 minutes.
+              </p>
+            </>
+          ) : authStatus === 'loading' ? (
+            <button className="button event-booking-button" type="button" disabled>
+              Checking your account…
+            </button>
+          ) : isSoldOut ? (
+            <button className="button event-booking-button" type="button" disabled>
+              Sold out
+            </button>
+          ) : (
+            <Link
+              className="button event-booking-button"
+              to="/login"
+              state={{ from: { pathname: `/events/${eventId}` } }}
+            >
+              Sign in to reserve
+            </Link>
+          )}
         </aside>
       </div>
     </article>

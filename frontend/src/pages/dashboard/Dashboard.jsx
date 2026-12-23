@@ -1,4 +1,4 @@
-import { CalendarDays, TicketCheck } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, TicketCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 
@@ -31,6 +31,9 @@ export default function Dashboard() {
           <span className="form-kicker">YOUR BOOKINGS</span>
           <h2>Your next plan will show up here.</h2>
           <p>Once you book an event, your reservation details will be easy to find.</p>
+          <Link className="dashboard-link" to="/bookings">
+            View my bookings <ArrowUpRight size={16} />
+          </Link>
         </article>
       </div>
       <p className="dashboard-note">
