@@ -27,6 +27,7 @@ const bookingSchema = new mongoose.Schema(
     idempotencyKey: { type: String, maxlength: 128, select: false },
     expiresAt: { type: Date, required: true, index: true },
     paymentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment', default: null },
+    paymentAttempts: { type: Number, default: 0, min: 0 },
   },
   {
     timestamps: true,

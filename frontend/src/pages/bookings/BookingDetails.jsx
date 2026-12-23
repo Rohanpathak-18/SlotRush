@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, Clock3, MapPin, TicketCheck } from 'lucide-rea
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import bookingService from '../../services/booking.service';
+import paymentService from '../../services/payment.service';
 import { formatDate, formatPrice } from '../../utils/formatDate';
 
 const statusLabels = {
@@ -19,6 +20,7 @@ export default function BookingDetails() {
   const [booking, setBooking] = useState(null);
   const [status, setStatus] = useState('loading');
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -54,6 +56,22 @@ export default function BookingDetails() {
       toast.error(requestError.response?.data?.message || 'Unable to cancel this reservation.');
     } finally {
       setIsCancelling(false);
+    }
+  }
+
+  async function handlePayment() {
+    setIsPaying(true);
+    try {
+      await paymentService.checkout(booking._id, setBooking);
+      toast.success('Payment complete. Your booking is confirmed.');
+    } catch (requestError) {
+      toast.error(
+        requestError.response?.data?.message ||
+          requestError.message ||
+          'Payment could not be completed.'
+      );
+    } finally {
+      setIsPaying(false);
     }
   }
 
@@ -129,7 +147,14 @@ export default function BookingDetails() {
         {booking.status === 'reserved' && (
           <div className="reservation-next-step">
             <p>Your spots are held while you finish checkout.</p>
-            <span>Secure payment checkout is coming next.</span>
+            <button
+              className="button button-primary"
+              type="button"
+              disabled={isPaying}
+              onClick={handlePayment}
+            >
+              {isPaying ? 'Opening secure checkout…' : 'Pay securely'}
+            </button>
             <button
               className="button button-quiet cancel-reservation"
               type="button"

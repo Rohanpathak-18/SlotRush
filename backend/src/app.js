@@ -7,6 +7,7 @@ const { errorHandler, notFoundHandler } = require('./middleware/error.middleware
 const authRoutes = require('./modules/auth/routes/auth.routes');
 const eventRoutes = require('./modules/events/routes/event.routes');
 const bookingRoutes = require('./modules/bookings/routes/booking.routes');
+const paymentRoutes = require('./modules/payments/routes/payment.routes');
 
 const app = express();
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
@@ -31,6 +32,7 @@ app.use(
     },
   })
 );
+app.use('/api/payments/webhook', express.raw({ type: 'application/json', limit: '1mb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(cookieParser());
@@ -38,6 +40,7 @@ app.use('/api', apiLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/payments', paymentRoutes);
 
 app.get('/api/health/live', (_request, response) => {
   response.status(200).json({ status: 'ok', service: 'slotrush-api' });

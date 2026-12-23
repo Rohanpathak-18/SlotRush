@@ -171,14 +171,18 @@ The backend uses `backend/.env` and defaults to port 5000. The frontend uses `fr
 - [x] Event management
 - [x] Booking and reservation system
 - [x] Concurrent booking protection
+- [x] Razorpay payment orders, signature verification, capture, and webhook handling
 - [ ] Redis integration
-- [ ] Payment gateway integration
 - [ ] Real-time notifications
 - [ ] Message queue integration
 - [ ] Docker configuration
 - [ ] Load balancing
 - [ ] Automated testing and load testing
 - [ ] Deployment and monitoring
+
+### Razorpay payments
+
+Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in `backend/.env` using Razorpay test credentials. Configure the webhook URL as `https://<your-api-host>/api/payments/webhook` and subscribe to `payment.captured` and `payment.failed`. The browser only receives the public key ID; order creation and verification use the server credentials. A captured payment whose reservation has already ended is sent for a full refund; if the gateway cannot accept the refund request, the payment remains marked `refund_pending` for reconciliation. Live Razorpay checkout needs configured credentials and was not exercised in local tests.
 
 ## Project Objective
 
