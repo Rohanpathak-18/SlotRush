@@ -18,7 +18,7 @@ function errorHandler(error, _request, response, _next) {
     statusCode = 400;
   }
 
-  if (statusCode >= 500) {
+  if (statusCode >= 500 && statusCode !== 503) {
     console.error(error);
   }
 

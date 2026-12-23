@@ -142,6 +142,8 @@ Implementation work for phases 1 through 10 is complete. SlotRush includes authe
 
 `GET /api/health/live` checks that the HTTP process responds. `GET /api/health` checks MongoDB readiness and returns HTTP 503 until MongoDB is connected. Redis is reported as connected, disconnected, or disabled; it is optional during local development.
 
+When running with `npm run dev:backend`, start MongoDB as a replica set first or the API will start in degraded mode and database-backed pages will return 503. Redis and RabbitMQ are optional for local development; the app falls back to in-memory rate limits and direct notification delivery. `docker compose up --build` starts all required services together.
+
 Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Registration only creates regular user accounts. The admin role must be assigned through trusted administration tooling.
 
 Public event endpoints are `GET /api/events` and `GET /api/events/:eventId`. Admin event management uses `GET /api/events/admin`, `GET /api/events/admin/:eventId`, `POST /api/events`, `PATCH /api/events/:eventId`, and `DELETE /api/events/:eventId`. Delete is a cancellation so event history and future booking references remain intact. `priceAmount` is stored in the smallest unit defined by the three-letter `currency` code.

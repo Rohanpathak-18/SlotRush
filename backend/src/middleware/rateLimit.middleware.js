@@ -37,10 +37,16 @@ function distributedLimiter(prefix, window, limit, message) {
   });
 }
 
-function useRedisWhenReady(distributed, memory) {
+function useRedisWhenReady(prefix, window, limit, message) {
+  const memory = memoryLimiter(window, limit, message);
+  let distributed;
+
   return (request, response, next) => {
     const client = getRedisClient();
-    return (client?.isReady ? distributed : memory)(request, response, next);
+    if (!client?.isReady) return memory(request, response, next);
+
+    distributed ||= distributedLimiter(prefix, window, limit, message);
+    return distributed(request, response, next);
   };
 }
 
@@ -53,13 +59,7 @@ const authMessage = {
   message: 'Too many authentication attempts. Please try again later.',
 };
 
-const apiLimiter = useRedisWhenReady(
-  distributedLimiter('slotrush:rate:api:', windowMs, apiLimit, apiMessage),
-  memoryLimiter(windowMs, apiLimit, apiMessage)
-);
-const authLimiter = useRedisWhenReady(
-  distributedLimiter('slotrush:rate:auth:', authWindowMs, authLimit, authMessage),
-  memoryLimiter(authWindowMs, authLimit, authMessage)
-);
+const apiLimiter = useRedisWhenReady('slotrush:rate:api:', windowMs, apiLimit, apiMessage);
+const authLimiter = useRedisWhenReady('slotrush:rate:auth:', authWindowMs, authLimit, authMessage);
 
 module.exports = { apiLimiter, authLimiter };
