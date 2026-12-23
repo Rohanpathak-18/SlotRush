@@ -11,4 +11,15 @@ const apiLimiter = rateLimit({
   },
 });
 
-module.exports = { apiLimiter };
+const authLimiter = rateLimit({
+  windowMs: Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS) || 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    status: 'error',
+    message: 'Too many authentication attempts. Please try again later.',
+  },
+});
+
+module.exports = { apiLimiter, authLimiter };

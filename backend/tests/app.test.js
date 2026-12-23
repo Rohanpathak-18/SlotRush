@@ -17,6 +17,13 @@ describe('application foundation', () => {
     expect(response.body.status).toBe('degraded');
   });
 
+  test('does not start database-backed operations until MongoDB is ready', async () => {
+    const response = await request(app).post('/api/auth/register').send({});
+
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe('Service is temporarily unavailable');
+  });
+
   test('returns a consistent not found response', async () => {
     const response = await request(app).get('/api/missing');
 

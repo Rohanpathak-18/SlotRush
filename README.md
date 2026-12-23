@@ -135,9 +135,11 @@ _Run commands and configure environment variables as the corresponding applicati
 
 ### Current setup status
 
-Phases 1 and 2 are complete. The backend starts an Express server with liveness and readiness endpoints, security middleware, centralized errors, and MongoDB and Redis connection setup. The frontend starts with Vite and shows the project setup page. Product features are still being built.
+Phases 1 through 3 are complete. The backend includes liveness and readiness checks, security middleware, centralized errors, MongoDB and Redis connection setup, and cookie-based authentication. The frontend includes registration, sign-in, protected dashboard access, and session recovery from the HTTP-only cookie. Events, bookings, and the remaining product modules are still being built.
 
-`GET /api/health/live` checks that the HTTP process responds. `GET /api/health` checks MongoDB readiness and returns HTTP 503 until MongoDB is connected. Redis is reported as connected, disconnected, or disabled; it is optional for this foundation phase.
+`GET /api/health/live` checks that the HTTP process responds. `GET /api/health` checks MongoDB readiness and returns HTTP 503 until MongoDB is connected. Redis is reported as connected, disconnected, or disabled; it is optional during local development.
+
+Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Registration only creates regular user accounts. The admin role must be assigned through trusted administration tooling.
 
 For the current setup, install the root formatting tool and application dependencies:
 
@@ -161,7 +163,7 @@ The backend uses `backend/.env` and defaults to port 5000. The frontend uses `fr
 - [x] Initial project structure
 - [x] Backend configuration
 - [x] Frontend configuration
-- [ ] Authentication system
+- [x] Authentication system
 - [ ] Event management
 - [ ] Booking and reservation system
 - [ ] Concurrent booking protection
