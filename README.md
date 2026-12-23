@@ -11,6 +11,7 @@ The project is being developed to explore and implement scalable backend archite
 ## Tech Stack
 
 **Frontend**
+
 - React.js
 - Vite
 - Tailwind CSS
@@ -20,6 +21,7 @@ The project is being developed to explore and implement scalable backend archite
 - Socket.IO Client
 
 **Backend**
+
 - Node.js
 - Express.js
 - MongoDB
@@ -29,6 +31,7 @@ The project is being developed to explore and implement scalable backend archite
 - JWT Authentication
 
 **DevOps & Infrastructure (Planned)**
+
 - Docker
 - Nginx
 - AWS
@@ -50,7 +53,7 @@ The project is being developed to explore and implement scalable backend archite
 - Load balancing and horizontal scaling
 - Monitoring and performance testing
 
-*These are project goals; individual features will be marked complete as they are implemented.*
+_These are project goals; individual features will be marked complete as they are implemented._
 
 ## System Architecture
 
@@ -128,7 +131,28 @@ npm install
 
 Configure the frontend environment variables as required.
 
-*Run commands and configure environment variables as the corresponding application components are implemented.*
+_Run commands and configure environment variables as the corresponding application components are implemented._
+
+### Current setup status
+
+Phase 1 is complete. The backend starts an Express server with a health endpoint at `/api/health`; the frontend starts with Vite and shows the project setup page. MongoDB and Redis connections, product features, and their tests are not implemented yet.
+
+For the current setup, install the root formatting tool and application dependencies:
+
+```bash
+npm install
+npm --prefix backend install
+npm --prefix frontend install
+```
+
+Then start the applications from the repository root:
+
+```bash
+npm run dev:backend
+npm run dev:frontend
+```
+
+The backend uses `backend/.env` and defaults to port 5000. The frontend uses `frontend/.env` and defaults to port 5173. Copy values from the `.env.example` files as needed. Run `npm run format` or `npm run format:check` from the root to format or check the code.
 
 ## Development Roadmap
 
@@ -162,4 +186,4 @@ The main objective of SlotRush is to build a practical, scalable system while ga
 
 ---
 
-*SlotRush is an ongoing learning and development project. Features and architecture will evolve as development progresses.*
+_SlotRush is an ongoing learning and development project. Features and architecture will evolve as development progresses._
