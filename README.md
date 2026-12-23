@@ -106,6 +106,7 @@ SlotRush/
 - npm
 - MongoDB
 - Redis
+- Docker Compose (for the full local stack)
 - Git
 
 ### Clone the Repository
@@ -137,7 +138,7 @@ _Run commands and configure environment variables as the corresponding applicati
 
 ### Current setup status
 
-Phases 1 through 9 are implemented. SlotRush includes authentication, event discovery and management, transactional reservations, Razorpay checkout, realtime notifications, waitlists, an admin dashboard, Redis-backed coordination, RabbitMQ notification delivery, and Docker/Nginx deployment support. Phase 10 adds broader integration/load testing and deployment monitoring.
+Implementation work for phases 1 through 10 is complete. SlotRush includes authentication, event discovery and management, transactional reservations, Razorpay checkout, realtime notifications, waitlists, an admin dashboard, Redis-backed coordination, RabbitMQ notification delivery, Docker/Nginx deployment, Prometheus metrics, and CI checks. The k6 scenario is ready but has not been run, so there are no load or capacity results claimed.
 
 `GET /api/health/live` checks that the HTTP process responds. `GET /api/health` checks MongoDB readiness and returns HTTP 503 until MongoDB is connected. Redis is reported as connected, disconnected, or disabled; it is optional during local development.
 
@@ -168,7 +169,7 @@ The backend uses `backend/.env` and defaults to port 5000. The frontend uses `fr
 
 ### Docker Compose deployment
 
-Copy `.env.example` to `.env`, set a private `JWT_SECRET` and RabbitMQ password, then start the stack:
+Copy `.env.example` to `.env`, set private JWT/RabbitMQ/metrics secrets and a strong Grafana password, then start the stack:
 
 ```bash
 docker compose up --build
@@ -181,6 +182,16 @@ docker compose up --build --scale api=3
 ```
 
 Nginx keeps Socket.IO polling sessions on the same API instance. Redis backs shared rate limits and Socket.IO broadcasts across API instances; RabbitMQ carries durable notification delivery with a dead-letter queue. A single MongoDB container is suitable for local development, not a highly available production database. Use managed MongoDB, Redis, RabbitMQ, and production secrets for production.
+
+Prometheus is available at `http://localhost:9090`; Grafana is at `http://localhost:3000` with the `SlotRush` dashboard provisioned automatically. Replace the metrics token and Grafana password in `.env` before using the monitoring ports outside local development. The API’s `/metrics` endpoint requires the configured bearer token in production.
+
+Run the booking load scenario against a disposable published event and a test account:
+
+```bash
+k6 run -e LOAD_USER_EMAIL=user@example.com -e LOAD_USER_PASSWORD=your-test-password -e LOAD_EVENT_ID=your-event-id tests/load/booking.js
+```
+
+Set `API_BASE_URL`, `VUS`, and `DURATION` to change the target and workload. The scenario counts successful reservations and expected sold-out responses; it does not imply any capacity result until it is run.
 
 ## Development Roadmap
 
@@ -200,8 +211,11 @@ Nginx keeps Socket.IO polling sessions on the same API instance. Redis backs sha
 - [x] RabbitMQ notification queue and dead-letter queue
 - [x] Docker configuration
 - [x] Nginx load balancing
-- [ ] Broader integration and load testing
-- [ ] Deployment and monitoring
+- [x] Prometheus metrics and Grafana dashboard
+- [x] CI checks and container smoke test workflow
+- [x] k6 booking load scenario
+- [ ] Run load tests against a disposable event and record results
+- [ ] Production deployment
 
 ### Razorpay payments
 

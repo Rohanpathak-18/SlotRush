@@ -12,6 +12,13 @@ const notificationRoutes = require('./modules/notifications/routes/notification.
 const waitlistRoutes = require('./modules/waitlist/routes/waitlist.routes');
 const userRoutes = require('./modules/users/routes/user.routes');
 const analyticsRoutes = require('./modules/analytics/routes/analytics.routes');
+const {
+  metricsContentType,
+  metricsMiddleware,
+  renderMetrics,
+  setDependencyMetrics,
+} = require('./observability/metrics');
+const { timingSafeEqual } = require('node:crypto');
 
 const app = express();
 app.set('trust proxy', Math.max(0, Number(process.env.TRUST_PROXY) || 0));
@@ -41,6 +48,7 @@ app.use('/api/payments/webhook', express.raw({ type: 'application/json', limit: 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(cookieParser());
+app.use(metricsMiddleware);
 app.use('/api', apiLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
@@ -64,6 +72,29 @@ app.get('/api/health', (_request, response) => {
     service: 'slotrush-api',
     dependencies,
   });
+});
+
+app.get('/metrics', async (request, response) => {
+  const expectedToken = process.env.METRICS_TOKEN;
+  if (process.env.NODE_ENV === 'production' && !expectedToken) {
+    response.sendStatus(404);
+    return;
+  }
+  if (expectedToken) {
+    const match = /^Bearer\s+(.+)$/i.exec(request.get('authorization') || '');
+    const provided = match?.[1] || '';
+    const expectedBuffer = Buffer.from(expectedToken);
+    const providedBuffer = Buffer.from(provided);
+    if (
+      expectedBuffer.length !== providedBuffer.length ||
+      !timingSafeEqual(expectedBuffer, providedBuffer)
+    ) {
+      response.sendStatus(401);
+      return;
+    }
+  }
+  setDependencyMetrics(app.locals.dependencies);
+  response.set('Content-Type', metricsContentType).send(await renderMetrics());
 });
 
 app.use(notFoundHandler);
