@@ -48,6 +48,11 @@ export default function Navbar() {
               <Link className="nav-link transition-colors hover:text-slotrush" to="/notifications">
                 Notifications
               </Link>
+              {user.role === 'admin' && (
+                <Link className="nav-link transition-colors hover:text-slotrush" to="/admin">
+                  Admin
+                </Link>
+              )}
               <span className="nav-greeting">Hi, {user.name.split(' ')[0]}</span>
               <button
                 className="button button-quiet"

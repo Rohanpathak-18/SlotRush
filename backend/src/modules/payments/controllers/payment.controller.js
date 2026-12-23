@@ -37,4 +37,9 @@ async function webhook(request, response) {
   response.status(200).json({ received: true, ...result });
 }
 
-module.exports = { createOrder, verify, webhook };
+async function listAdmin(request, response) {
+  const result = await paymentService.listAdminPayments(request.query);
+  response.status(200).json(new ApiResponse(200, result, 'Payments retrieved'));
+}
+
+module.exports = { createOrder, listAdmin, verify, webhook };

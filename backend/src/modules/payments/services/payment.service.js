@@ -138,6 +138,7 @@ async function captureAndConfirm(payment, razorpayPaymentId) {
   const session = await mongoose.startSession();
   let booking;
   let confirmationError;
+  let wasConfirmed = false;
   try {
     await session.withTransaction(async () => {
       const fresh = await Payment.findById(payment._id).session(session);
@@ -152,6 +153,7 @@ async function captureAndConfirm(payment, razorpayPaymentId) {
         paymentId: fresh._id,
         session,
       });
+      wasConfirmed = true;
       fresh.razorpayPaymentId = razorpayPaymentId;
       fresh.status = 'captured';
       fresh.capturedAt = new Date();
@@ -190,6 +192,22 @@ async function captureAndConfirm(payment, razorpayPaymentId) {
       return null;
     }
   }
+  if (wasConfirmed && booking) {
+    const [{ createNotification }, { completeWaitlistBooking }] = await Promise.all([
+      Promise.resolve(require('../../notifications/services/notification.service')),
+      Promise.resolve(require('../../waitlist/services/waitlist.service')),
+    ]);
+    await Promise.all([
+      createNotification({
+        userId: payment.user,
+        type: 'booking.confirmed',
+        title: 'Booking confirmed',
+        message: 'Your payment was captured and your event booking is confirmed.',
+        data: { bookingId: booking.id, paymentId: payment.id },
+      }),
+      completeWaitlistBooking(booking._id),
+    ]);
+  }
   return booking;
 }
 
@@ -206,6 +224,36 @@ async function verifyPayment({ userId, orderId, razorpayPaymentId, signature }) 
   return {
     booking,
     payment: { id: payment.id, status: booking ? 'captured' : 'refund_pending', razorpayPaymentId },
+  };
+}
+
+async function listAdminPayments(query = {}) {
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(query.limit, 10) || 25));
+  const filter = {};
+  const allowedStatuses = [
+    'initiating',
+    'created',
+    'authorized',
+    'captured',
+    'failed',
+    'refund_pending',
+    'refunded',
+  ];
+  if (allowedStatuses.includes(query.status)) filter.status = query.status;
+  const [items, totalItems] = await Promise.all([
+    Payment.find(filter)
+      .populate('user', 'name email')
+      .populate('booking', 'bookingReference eventSnapshot status')
+      .select('-idempotencyKey -webhookEventIds')
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Payment.countDocuments(filter),
+  ]);
+  return {
+    items,
+    pagination: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) },
   };
 }
 
@@ -279,6 +327,7 @@ async function handleWebhook({ rawBody, signature, eventId, payload }) {
 module.exports = {
   createOrder,
   handleWebhook,
+  listAdminPayments,
   verifyCheckoutSignature,
   verifyPayment,
   verifyWebhookSignature,

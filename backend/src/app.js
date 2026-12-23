@@ -10,6 +10,8 @@ const bookingRoutes = require('./modules/bookings/routes/booking.routes');
 const paymentRoutes = require('./modules/payments/routes/payment.routes');
 const notificationRoutes = require('./modules/notifications/routes/notification.routes');
 const waitlistRoutes = require('./modules/waitlist/routes/waitlist.routes');
+const userRoutes = require('./modules/users/routes/user.routes');
+const analyticsRoutes = require('./modules/analytics/routes/analytics.routes');
 
 const app = express();
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
@@ -45,6 +47,8 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/waitlist', waitlistRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 app.get('/api/health/live', (_request, response) => {
   response.status(200).json({ status: 'ok', service: 'slotrush-api' });

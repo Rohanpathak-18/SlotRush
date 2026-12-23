@@ -10,6 +10,7 @@ import EventDetails from '../pages/events/EventDetails';
 import MyBookings from '../pages/bookings/MyBookings';
 import BookingDetails from '../pages/bookings/BookingDetails';
 import Notifications from '../pages/notifications/Notifications';
+import AdminDashboard from '../pages/admin/AdminDashboard';
 
 function ProtectedRoute() {
   const { status, user } = useAuth();
@@ -41,6 +42,11 @@ function PublicOnlyRoute({ children }) {
   }
 
   return user ? <Navigate to="/dashboard" replace /> : children;
+}
+
+function AdminRoute() {
+  const { user } = useAuth();
+  return user?.role === 'admin' ? <AdminDashboard /> : <Navigate to="/dashboard" replace />;
 }
 
 function NotFound() {
@@ -80,6 +86,7 @@ export default function AppRoutes() {
           <Route path="bookings" element={<MyBookings />} />
           <Route path="bookings/:bookingId" element={<BookingDetails />} />
           <Route path="notifications" element={<Notifications />} />
+          <Route path="admin" element={<AdminRoute />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -52,6 +52,22 @@ describe('application foundation', () => {
     expect(response.body.message).toBe('Service is temporarily unavailable');
   });
 
+  test('requires authentication before entering admin APIs', async () => {
+    const original = app.locals.dependencies;
+    app.locals.dependencies = { database: 'connected', redis: 'disabled' };
+    try {
+      const responses = await Promise.all([
+        request(app).get('/api/users'),
+        request(app).get('/api/analytics/overview'),
+        request(app).get('/api/bookings/admin'),
+        request(app).get('/api/payments/admin'),
+      ]);
+      expect(responses.map((response) => response.status)).toEqual([401, 401, 401, 401]);
+    } finally {
+      app.locals.dependencies = original;
+    }
+  });
+
   test('returns a consistent not found response', async () => {
     const response = await request(app).get('/api/missing');
 

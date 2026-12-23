@@ -17,6 +17,11 @@ async function list(request, response) {
   response.status(200).json(new ApiResponse(200, result, 'Bookings retrieved'));
 }
 
+async function listAdmin(request, response) {
+  const result = await bookingService.listAdminBookings(request.query);
+  response.status(200).json(new ApiResponse(200, result, 'Bookings retrieved'));
+}
+
 async function get(request, response) {
   const booking = await bookingService.getBooking(request.params.bookingId, request.user.id);
   response.status(200).json(new ApiResponse(200, { booking }, 'Booking retrieved'));
@@ -30,4 +35,4 @@ async function cancel(request, response) {
   response.status(200).json(new ApiResponse(200, { booking }, 'Reservation cancelled'));
 }
 
-module.exports = { cancel, get, list, reserve };
+module.exports = { cancel, get, list, listAdmin, reserve };

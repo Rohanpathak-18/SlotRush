@@ -240,6 +240,38 @@ async function listBookings(userId, query = {}) {
   };
 }
 
+async function listAdminBookings(query = {}) {
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(query.limit, 10) || 25));
+  const filter = {};
+  if (['reserved', 'confirmed', 'cancelled', 'expired', 'failed'].includes(query.status)) {
+    filter.status = query.status;
+  }
+  if (typeof query.q === 'string' && query.q.trim()) {
+    filter.bookingReference = {
+      $regex: query.q
+        .trim()
+        .slice(0, 40)
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+      $options: 'i',
+    };
+  }
+  const [items, totalItems] = await Promise.all([
+    Booking.find(filter)
+      .populate('user', 'name email')
+      .populate('event', 'title startsAt')
+      .populate('paymentId', 'status amount currency razorpayPaymentId')
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Booking.countDocuments(filter),
+  ]);
+  return {
+    items,
+    pagination: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) },
+  };
+}
+
 async function expireReservations({ now = new Date(), limit = 100 } = {}) {
   const candidates = await Booking.find({ status: 'reserved', expiresAt: { $lte: now } })
     .select('_id')
@@ -332,5 +364,6 @@ module.exports = {
   failPaymentReservation,
   getBooking,
   listBookings,
+  listAdminBookings,
   reserveEvent,
 };
