@@ -172,8 +172,10 @@ The backend uses `backend/.env` and defaults to port 5000. The frontend uses `fr
 - [x] Booking and reservation system
 - [x] Concurrent booking protection
 - [x] Razorpay payment orders, signature verification, capture, and webhook handling
+- [x] Private real-time notifications and event availability updates
+- [x] Ordered event waitlists with expiring reservation offers
 - [ ] Redis integration
-- [ ] Real-time notifications
+- [ ] Distributed real-time scaling adapter
 - [ ] Message queue integration
 - [ ] Docker configuration
 - [ ] Load balancing

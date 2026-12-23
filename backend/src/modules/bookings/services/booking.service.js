@@ -133,7 +133,25 @@ async function reserveEvent({ eventId, quantity, idempotencyKey, userId }) {
   }
 
   await invalidateEventCache();
+  await emitAvailability(booking.event);
   return booking;
+}
+
+async function emitAvailability(eventId) {
+  if (!global.slotRushIo) return;
+  const event = await Event.findById(eventId).select('_id availableSlots').lean();
+  if (event) {
+    global.slotRushIo?.emit('event:availability', {
+      eventId: event._id.toString(),
+      availableSlots: event.availableSlots,
+    });
+  }
+}
+
+async function promoteWaitingUsers(eventId) {
+  if (mongoose.connection.readyState !== 1) return;
+  const { promoteWaitlist } = require('../../waitlist/services/waitlist.service');
+  await promoteWaitlist(eventId.toString());
 }
 
 async function cancelReservation({ bookingId, userId }) {
@@ -178,6 +196,12 @@ async function cancelReservation({ bookingId, userId }) {
 
   if (booking.status === 'cancelled') {
     await invalidateEventCache();
+    if (mongoose.connection.readyState === 1) {
+      const { cancelWaitlistBooking } = require('../../waitlist/services/waitlist.service');
+      await cancelWaitlistBooking(booking._id);
+    }
+    await promoteWaitingUsers(booking.event);
+    await emitAvailability(booking.event);
   }
   return booking;
 }
@@ -222,6 +246,7 @@ async function expireReservations({ now = new Date(), limit = 100 } = {}) {
     .limit(Math.min(500, Math.max(1, limit)))
     .lean();
   let expiredCount = 0;
+  const releasedEventIds = new Set();
 
   for (const candidate of candidates) {
     const session = await mongoose.startSession();
@@ -244,6 +269,7 @@ async function expireReservations({ now = new Date(), limit = 100 } = {}) {
           { session }
         );
         wasExpired = true;
+        releasedEventIds.add(booking.event.toString());
       });
       if (wasExpired) {
         expiredCount += 1;
@@ -255,6 +281,10 @@ async function expireReservations({ now = new Date(), limit = 100 } = {}) {
 
   if (expiredCount) {
     await invalidateEventCache();
+    for (const eventId of releasedEventIds) {
+      await promoteWaitingUsers(eventId);
+      await emitAvailability(eventId);
+    }
   }
   return expiredCount;
 }

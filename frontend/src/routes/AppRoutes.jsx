@@ -9,6 +9,7 @@ import Events from '../pages/events/Events';
 import EventDetails from '../pages/events/EventDetails';
 import MyBookings from '../pages/bookings/MyBookings';
 import BookingDetails from '../pages/bookings/BookingDetails';
+import Notifications from '../pages/notifications/Notifications';
 
 function ProtectedRoute() {
   const { status, user } = useAuth();
@@ -78,6 +79,7 @@ export default function AppRoutes() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="bookings" element={<MyBookings />} />
           <Route path="bookings/:bookingId" element={<BookingDetails />} />
+          <Route path="notifications" element={<Notifications />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

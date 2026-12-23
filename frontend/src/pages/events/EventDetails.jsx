@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, MapPin, TicketCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { io } from 'socket.io-client';
 import useAuth from '../../hooks/useAuth';
 import bookingService from '../../services/booking.service';
 import eventService from '../../services/event.service';
+import waitlistService from '../../services/waitlist.service';
 import { formatDate, formatPrice } from '../../utils/formatDate';
 
 export default function EventDetails() {
@@ -15,6 +17,7 @@ export default function EventDetails() {
   const [status, setStatus] = useState('loading');
   const [quantity, setQuantity] = useState(1);
   const [isReserving, setIsReserving] = useState(false);
+  const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false);
   const [error, setError] = useState('');
   const idempotencyKey = useRef('');
 
@@ -38,6 +41,20 @@ export default function EventDetails() {
   }, [eventId]);
 
   useEffect(() => {
+    const socketUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(
+      /\/api\/?$/,
+      ''
+    );
+    const socket = io(socketUrl, { withCredentials: true });
+    socket.emit('event:watch', eventId);
+    socket.on('event:availability', (update) => {
+      if (update.eventId === eventId)
+        setEvent((current) => current && { ...current, availableSlots: update.availableSlots });
+    });
+    return () => socket.disconnect();
+  }, [eventId]);
+
+  useEffect(() => {
     idempotencyKey.current = '';
   }, [eventId, quantity]);
 
@@ -57,6 +74,22 @@ export default function EventDetails() {
       );
     } finally {
       setIsReserving(false);
+    }
+  }
+
+  async function handleWaitlist() {
+    if (!user) {
+      navigate('/login', { state: { from: { pathname: `/events/${eventId}` } } });
+      return;
+    }
+    setIsJoiningWaitlist(true);
+    try {
+      await waitlistService.join(eventId, 1);
+      toast.success('You joined the waitlist. We will notify you when a spot opens.');
+    } catch (requestError) {
+      toast.error(requestError.response?.data?.message || 'Could not join the waitlist.');
+    } finally {
+      setIsJoiningWaitlist(false);
     }
   }
 
@@ -170,8 +203,13 @@ export default function EventDetails() {
               Checking your account…
             </button>
           ) : isSoldOut ? (
-            <button className="button event-booking-button" type="button" disabled>
-              Sold out
+            <button
+              className="button event-booking-button"
+              type="button"
+              disabled={isJoiningWaitlist}
+              onClick={handleWaitlist}
+            >
+              {isJoiningWaitlist ? 'Joining waitlist…' : 'Join the waitlist'}
             </button>
           ) : (
             <Link

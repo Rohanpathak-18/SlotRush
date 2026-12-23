@@ -40,6 +40,18 @@ describe('application foundation', () => {
     expect(response.body.message).toBe('Service is temporarily unavailable');
   });
 
+  test('does not query notifications while MongoDB is unavailable', async () => {
+    const response = await request(app).get('/api/notifications');
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe('Service is temporarily unavailable');
+  });
+
+  test('does not modify the waitlist while MongoDB is unavailable', async () => {
+    const response = await request(app).post('/api/waitlist').send({});
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe('Service is temporarily unavailable');
+  });
+
   test('returns a consistent not found response', async () => {
     const response = await request(app).get('/api/missing');
 

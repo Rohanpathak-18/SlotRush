@@ -45,6 +45,9 @@ export default function Navbar() {
               <Link className="nav-link transition-colors hover:text-slotrush" to="/bookings">
                 My bookings
               </Link>
+              <Link className="nav-link transition-colors hover:text-slotrush" to="/notifications">
+                Notifications
+              </Link>
               <span className="nav-greeting">Hi, {user.name.split(' ')[0]}</span>
               <button
                 className="button button-quiet"
