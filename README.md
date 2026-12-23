@@ -185,6 +185,12 @@ docker compose up --build --scale api=3
 
 Nginx keeps Socket.IO polling sessions on the same API instance. Redis backs shared rate limits and Socket.IO broadcasts across API instances; RabbitMQ carries durable notification delivery with a dead-letter queue. A single MongoDB container is suitable for local development, not a highly available production database. Use managed MongoDB, Redis, RabbitMQ, and production secrets for production.
 
+### Deploying the frontend to Vercel
+
+The Vite frontend is Vercel-ready in `frontend/`. Import the GitHub repository as a new Vercel project, set the project Root Directory to `frontend`, and set `VITE_API_URL` to the public API base URL including `/api` (for example, `https://api.example.com/api`). Vercel builds the `dist` output, and `frontend/vercel.json` keeps React Router deep links working.
+
+The API still needs a public backend host with MongoDB replica-set support, Redis, and RabbitMQ. Set its `CLIENT_ORIGIN` to the exact Vercel site origin. If the frontend and API use different registrable domains, set `AUTH_COOKIE_SAME_SITE=none` and serve both over HTTPS; a custom frontend/API subdomain pair under the same domain can keep `lax`. Do not put backend secrets in Vercel’s `VITE_` environment variables.
+
 Prometheus is available at `http://localhost:9090`; Grafana is at `http://localhost:3000` with the `SlotRush` dashboard provisioned automatically. Replace the metrics token and Grafana password in `.env` before using the monitoring ports outside local development. The API’s `/metrics` endpoint requires the configured bearer token in production.
 
 Run the booking load scenario against a disposable published event and a test account:

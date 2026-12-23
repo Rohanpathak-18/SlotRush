@@ -46,6 +46,30 @@ describe('authentication', () => {
     expect(response.headers['set-cookie'][0]).toMatch(/HttpOnly/i);
   });
 
+  test('supports secure cross-site cookies for separate HTTPS frontend and API domains', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousSameSite = process.env.AUTH_COOKIE_SAME_SITE;
+    process.env.NODE_ENV = 'production';
+    process.env.AUTH_COOKIE_SAME_SITE = 'none';
+
+    try {
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Rohan Pathak',
+        email: 'rohan@example.com',
+        password: 'correct horse battery staple',
+      });
+
+      expect(response.status).toBe(201);
+      expect(response.headers['set-cookie'][0]).toMatch(/SameSite=None/i);
+      expect(response.headers['set-cookie'][0]).toMatch(/Secure/i);
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+      if (previousSameSite === undefined) delete process.env.AUTH_COOKIE_SAME_SITE;
+      else process.env.AUTH_COOKIE_SAME_SITE = previousSameSite;
+    }
+  });
+
   test('rejects malformed registration data', async () => {
     const response = await request(app).post('/api/auth/register').send({
       name: 'R',

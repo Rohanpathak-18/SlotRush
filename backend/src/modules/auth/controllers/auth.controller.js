@@ -4,10 +4,11 @@ const authService = require('../services/auth.service');
 const COOKIE_NAME = 'slotrush_token';
 
 function cookieOptions() {
+  const sameSite = (process.env.AUTH_COOKIE_SAME_SITE || 'lax').toLowerCase();
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production' || sameSite === 'none',
+    sameSite,
     path: '/',
     maxAge: authService.TOKEN_LIFETIME_SECONDS * 1000,
   };
