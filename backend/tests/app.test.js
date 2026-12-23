@@ -1,0 +1,47 @@
+const request = require('supertest');
+const app = require('../src/app');
+
+describe('application foundation', () => {
+  test('reports that the HTTP process is alive', async () => {
+    const response = await request(app).get('/api/health/live');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: 'ok', service: 'slotrush-api' });
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  test('reports degraded readiness before the database connects', async () => {
+    const response = await request(app).get('/api/health');
+
+    expect(response.status).toBe(503);
+    expect(response.body.status).toBe('degraded');
+  });
+
+  test('returns a consistent not found response', async () => {
+    const response = await request(app).get('/api/missing');
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      status: 'error',
+      message: 'Route not found: GET /api/missing',
+    });
+  });
+
+  test('returns a client error for malformed JSON', async () => {
+    const response = await request(app)
+      .post('/api/example')
+      .set('Content-Type', 'application/json')
+      .send('{');
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Request body contains invalid JSON');
+  });
+
+  test('rejects disallowed browser origins', async () => {
+    const response = await request(app)
+      .get('/api/health/live')
+      .set('Origin', 'https://example.com');
+
+    expect(response.status).toBe(403);
+  });
+});

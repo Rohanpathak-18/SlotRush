@@ -135,7 +135,9 @@ _Run commands and configure environment variables as the corresponding applicati
 
 ### Current setup status
 
-Phase 1 is complete. The backend starts an Express server with a health endpoint at `/api/health`; the frontend starts with Vite and shows the project setup page. MongoDB and Redis connections, product features, and their tests are not implemented yet.
+Phases 1 and 2 are complete. The backend starts an Express server with liveness and readiness endpoints, security middleware, centralized errors, and MongoDB and Redis connection setup. The frontend starts with Vite and shows the project setup page. Product features are still being built.
+
+`GET /api/health/live` checks that the HTTP process responds. `GET /api/health` checks MongoDB readiness and returns HTTP 503 until MongoDB is connected. Redis is reported as connected, disconnected, or disabled; it is optional for this foundation phase.
 
 For the current setup, install the root formatting tool and application dependencies:
 
@@ -157,8 +159,8 @@ The backend uses `backend/.env` and defaults to port 5000. The frontend uses `fr
 ## Development Roadmap
 
 - [x] Initial project structure
-- [ ] Backend configuration
-- [ ] Frontend configuration
+- [x] Backend configuration
+- [x] Frontend configuration
 - [ ] Authentication system
 - [ ] Event management
 - [ ] Booking and reservation system

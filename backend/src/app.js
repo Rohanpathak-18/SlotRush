@@ -1,12 +1,54 @@
+const cookieParser = require('cookie-parser');
+const cors = require('cors');
 const express = require('express');
+const helmet = require('helmet');
+const { apiLimiter } = require('./middleware/rateLimit.middleware');
+const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
 
 const app = express();
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 app.disable('x-powered-by');
-app.use(express.json());
+app.use(helmet());
+app.use(
+  cors({
+    credentials: true,
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
 
-app.get('/api/health', (_request, response) => {
+      const error = new Error('Origin is not allowed by CORS');
+      error.statusCode = 403;
+      callback(error);
+    },
+  })
+);
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(cookieParser());
+app.use('/api', apiLimiter);
+
+app.get('/api/health/live', (_request, response) => {
   response.status(200).json({ status: 'ok', service: 'slotrush-api' });
 });
+
+app.get('/api/health', (_request, response) => {
+  const dependencies = app.locals.dependencies || { database: 'disconnected', redis: 'disabled' };
+  const ready = dependencies.database === 'connected';
+
+  response.status(ready ? 200 : 503).json({
+    status: ready ? 'ready' : 'degraded',
+    service: 'slotrush-api',
+    dependencies,
+  });
+});
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 module.exports = app;
