@@ -7,6 +7,7 @@ const mongoose = require('mongoose');
 const http = require('node:http');
 const { startReservationCleanup } = require('./jobs');
 const { attachSocketServer } = require('./sockets');
+const { closeQueue, connectQueue, startQueueReconnect } = require('./queues');
 
 app.locals.dependencies = {
   database: 'connecting',
@@ -29,6 +30,7 @@ redisClient?.on('end', () => {
 });
 
 let stopReservationCleanup;
+let stopQueueReconnect;
 function ensureReservationCleanup() {
   if (!stopReservationCleanup) {
     stopReservationCleanup = startReservationCleanup();
@@ -58,6 +60,11 @@ async function initializeDependencies() {
     app.locals.dependencies.redis = 'disconnected';
     console.error(`Redis unavailable: ${results[1].reason.message}`);
   }
+
+  const queueConnected = await connectQueue();
+  if (!stopQueueReconnect) stopQueueReconnect = startQueueReconnect();
+  app.locals.dependencies.queue = queueConnected ? 'connected' : 'disabled';
+  if (queueConnected) console.log('RabbitMQ connected');
 }
 
 function startServer() {
@@ -65,9 +72,11 @@ function startServer() {
   const server = http.createServer(app);
   const io = attachSocketServer(server);
   app.locals.io = io;
-  server.listen(port, () => {
-    console.log(`SlotRush API listening on port ${port}`);
-    void initializeDependencies();
+  void io.adapterReady.finally(() => {
+    server.listen(port, () => {
+      console.log(`SlotRush API listening on port ${port}`);
+      void initializeDependencies();
+    });
   });
 
   let shuttingDown = false;
@@ -78,6 +87,7 @@ function startServer() {
 
     shuttingDown = true;
     stopReservationCleanup?.();
+    stopQueueReconnect?.();
     console.log(`Received ${signal}; closing SlotRush API`);
     server.close(async (error) => {
       if (error) {
@@ -85,9 +95,16 @@ function startServer() {
         process.exitCode = 1;
       }
 
-      await Promise.allSettled([disconnectDatabase(), disconnectRedis()]);
+      await Promise.allSettled([
+        disconnectDatabase(),
+        disconnectRedis(),
+        closeQueue(),
+        ...(io.adapterClients || []).map((client) =>
+          client.isOpen ? client.quit() : Promise.resolve()
+        ),
+      ]);
     });
-    io.close();
+    io.disconnectSockets(true);
     server.closeAllConnections?.();
   }
 

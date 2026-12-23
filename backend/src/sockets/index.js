@@ -2,6 +2,8 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const User = require('../modules/users/models/User');
 const mongoose = require('mongoose');
+const { createAdapter } = require('@socket.io/redis-adapter');
+const { getRedisClient } = require('../config/redis');
 
 function readCookie(cookieHeader, name) {
   const cookie = cookieHeader
@@ -20,6 +22,25 @@ function attachSocketServer(httpServer) {
     cors: { credentials: true, origin: allowedOrigins },
     transports: ['websocket', 'polling'],
   });
+  const adapterClients = [];
+  io.adapterReady = Promise.resolve()
+    .then(async () => {
+      const redis = getRedisClient();
+      if (!redis) return;
+      const publisher = redis.duplicate();
+      const subscriber = redis.duplicate();
+      adapterClients.push(publisher, subscriber);
+      await Promise.all([publisher.connect(), subscriber.connect()]);
+      io.adapter(createAdapter(publisher, subscriber));
+    })
+    .catch((error) => {
+      void Promise.allSettled(
+        adapterClients.map((client) => (client.isOpen ? client.quit() : Promise.resolve()))
+      );
+      adapterClients.length = 0;
+      console.error('Socket.IO Redis adapter unavailable; using local delivery:', error.message);
+    });
+  io.adapterClients = adapterClients;
 
   io.use(async (socket, next) => {
     try {

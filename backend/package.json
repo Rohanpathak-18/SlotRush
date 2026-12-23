@@ -13,6 +13,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@socket.io/redis-adapter": "^8.3.0",
+    "amqplib": "^2.4.4",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -22,6 +24,7 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
+    "rate-limit-redis": "^6.0.2",
     "razorpay": "^2.9.9",
     "redis": "^6.4.0",
     "socket.io": "^4.8.4"

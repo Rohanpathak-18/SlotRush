@@ -14,6 +14,7 @@ const userRoutes = require('./modules/users/routes/user.routes');
 const analyticsRoutes = require('./modules/analytics/routes/analytics.routes');
 
 const app = express();
+app.set('trust proxy', Math.max(0, Number(process.env.TRUST_PROXY) || 0));
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())

@@ -7,6 +7,8 @@
     "start:backend": "npm --prefix backend start",
     "dev:frontend": "npm --prefix frontend run dev --",
     "build:frontend": "npm --prefix frontend run build",
+    "compose:up": "docker compose up --build",
+    "compose:down": "docker compose down",
     "format": "prettier --write \"backend/src/**/*.{js,json}\" \"backend/tests/**/*.{js,json}\" \"frontend/src/**/*.{js,jsx,css}\" frontend/index.html frontend/vite.config.js \"*.{json,md}\" \"backend/*.json\" \"frontend/*.json\"",
     "format:check": "prettier --check \"backend/src/**/*.{js,json}\" \"backend/tests/**/*.{js,json}\" \"frontend/src/**/*.{js,jsx,css}\" frontend/index.html frontend/vite.config.js \"*.{json,md}\" \"backend/*.json\" \"frontend/*.json\""
   },

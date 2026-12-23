@@ -30,14 +30,16 @@ The project is being developed to explore and implement scalable backend archite
 - Socket.IO
 - JWT Authentication
 
-**DevOps & Infrastructure (Planned)**
+**DevOps & Infrastructure**
 
-- Docker
 - Nginx
+- Docker Compose
 - AWS
 - GitHub Actions
 - RabbitMQ
-- Prometheus & Grafana
+- Redis
+- Prometheus & Grafana (planned)
+- k6 load testing (planned)
 
 ## Key Features and Engineering Goals
 
@@ -135,7 +137,7 @@ _Run commands and configure environment variables as the corresponding applicati
 
 ### Current setup status
 
-Phases 1 through 5 are complete. The backend includes liveness and readiness checks, cookie-based authentication, event search and admin management, and transactional booking reservations with idempotency, cancellation, and expiry recovery. The frontend includes registration, sign-in, event discovery, reservation controls, booking history, and booking details. Payment checkout and the remaining product modules are still being built.
+Phases 1 through 9 are implemented. SlotRush includes authentication, event discovery and management, transactional reservations, Razorpay checkout, realtime notifications, waitlists, an admin dashboard, Redis-backed coordination, RabbitMQ notification delivery, and Docker/Nginx deployment support. Phase 10 adds broader integration/load testing and deployment monitoring.
 
 `GET /api/health/live` checks that the HTTP process responds. `GET /api/health` checks MongoDB readiness and returns HTTP 503 until MongoDB is connected. Redis is reported as connected, disconnected, or disabled; it is optional during local development.
 
@@ -143,7 +145,9 @@ Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, 
 
 Public event endpoints are `GET /api/events` and `GET /api/events/:eventId`. Admin event management uses `GET /api/events/admin`, `GET /api/events/admin/:eventId`, `POST /api/events`, `PATCH /api/events/:eventId`, and `DELETE /api/events/:eventId`. Delete is a cancellation so event history and future booking references remain intact. `priceAmount` is stored in the smallest unit defined by the three-letter `currency` code.
 
-Booking endpoints are `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/:bookingId`, and `POST /api/bookings/:bookingId/cancel`. Reservation creation requires an `Idempotency-Key` header and holds inventory for 10 minutes. MongoDB transactions require MongoDB Atlas or a replica set; a local MongoDB replica set named `rs0` matches the example URI. Payment checkout is the next phase, so reservations remain pending payment until they expire or are cancelled.
+Booking endpoints are `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/:bookingId`, and `POST /api/bookings/:bookingId/cancel`. Reservation creation requires an `Idempotency-Key` header and holds inventory for 10 minutes. MongoDB transactions require MongoDB Atlas or a replica set.
+
+Notifications are available at `GET /api/notifications`, `POST /api/notifications/read-all`, and `POST /api/notifications/:notificationId/read`. Waitlist endpoints are `GET /api/waitlist`, `POST /api/waitlist`, and `DELETE /api/waitlist/:entryId`. Admin endpoints include `GET /api/analytics/overview`, `GET /api/users`, `PATCH /api/users/:userId/role`, `GET /api/bookings/admin`, and `GET /api/payments/admin`.
 
 For the current setup, install the root formatting tool and application dependencies:
 
@@ -162,6 +166,22 @@ npm run dev:frontend
 
 The backend uses `backend/.env` and defaults to port 5000. The frontend uses `frontend/.env` and defaults to port 5173. Copy values from the `.env.example` files as needed. Run `npm run format` or `npm run format:check` from the root to format or check the code.
 
+### Docker Compose deployment
+
+Copy `.env.example` to `.env`, set a private `JWT_SECRET` and RabbitMQ password, then start the stack:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080`. Compose starts MongoDB as a single-node replica set, Redis, RabbitMQ, the API, and the Nginx frontend/reverse proxy. To run multiple API containers behind Nginx:
+
+```bash
+docker compose up --build --scale api=3
+```
+
+Nginx keeps Socket.IO polling sessions on the same API instance. Redis backs shared rate limits and Socket.IO broadcasts across API instances; RabbitMQ carries durable notification delivery with a dead-letter queue. A single MongoDB container is suitable for local development, not a highly available production database. Use managed MongoDB, Redis, RabbitMQ, and production secrets for production.
+
 ## Development Roadmap
 
 - [x] Initial project structure
@@ -175,12 +195,12 @@ The backend uses `backend/.env` and defaults to port 5000. The frontend uses `fr
 - [x] Private real-time notifications and event availability updates
 - [x] Ordered event waitlists with expiring reservation offers
 - [x] Admin analytics, event operations, user role management, and booking/payment views
-- [ ] Redis integration
-- [ ] Distributed real-time scaling adapter
-- [ ] Message queue integration
-- [ ] Docker configuration
-- [ ] Load balancing
-- [ ] Automated testing and load testing
+- [x] Redis caching and shared rate limiting
+- [x] Distributed Socket.IO adapter
+- [x] RabbitMQ notification queue and dead-letter queue
+- [x] Docker configuration
+- [x] Nginx load balancing
+- [ ] Broader integration and load testing
 - [ ] Deployment and monitoring
 
 ### Razorpay payments

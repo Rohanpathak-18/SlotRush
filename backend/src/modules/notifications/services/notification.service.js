@@ -3,8 +3,10 @@ const ApiError = require('../../../utils/ApiError');
 
 async function createNotification({ userId, type, title, message, data = {} }) {
   const notification = await Notification.create({ user: userId, type, title, message, data });
-  const io = global.slotRushIo;
-  io?.to(`user:${userId}`).emit('notification:new', notification.toJSON());
+  const notificationData = notification.toJSON();
+  const { emitNotification, publishNotification } = require('../../../queues');
+  const queued = await publishNotification(notificationData);
+  if (!queued) emitNotification(notificationData);
   return notification;
 }
 
